@@ -2,14 +2,24 @@ import { useState, useRef } from 'react';
 import { supabase } from './supabaseClient';
 import { useNavigate, Link } from 'react-router-dom';
 import {
-  motion, AnimatePresence,
+  motion, AnimatePresence, MotionConfig,
   useMotionValue, useSpring, useTransform, useMotionTemplate,
 } from 'framer-motion';
 import logoImg from './assets/logo biodinamica login.png';
 import { cargoToRoute } from './utils/constants';
 import { maskCpf, validateCpf, cpfToAuthEmail } from './utils/validation';
+import { getNatalInfo } from './utils/natal';
 import ConfettiBackground from './components/ConfettiBackground';
+import Snowfall from './components/natal/Snowfall';
+import Garland from './components/natal/Garland';
+import Forest from './components/natal/Forest';
+import ChristmasTree from './components/natal/ChristmasTree';
+import Greeting from './components/natal/Greeting';
+import Fireworks from './components/natal/Fireworks';
+import { SnowCap, CornerRibbon, Bow, SantaHat } from './components/natal/CardDecor';
+import { useSparkBurst } from './hooks/useSparkBurst';
 import './login.css';
+import './components/natal/natal.css';
 
 const PARTICLES = Array.from({ length: 30 }, (_, i) => ({
   id: i,
@@ -100,6 +110,10 @@ export default function Login() {
   const submitRef = useRef(false);
   const navigate  = useNavigate();
   const { rotateX, rotateY, glare, onMove, onLeave } = useTilt();
+  const [natal] = useState(() => getNatalInfo());
+  const [keyPulse, setKeyPulse] = useState(0);
+  const [lightsError, setLightsError] = useState(false);
+  const spark = useSparkBurst();
 
   const onMouseMove = (e) => {
     if (spotRef.current) {
@@ -108,7 +122,10 @@ export default function Login() {
     }
   };
 
-  const triggerShake = () => { setShake(true); setTimeout(() => setShake(false), 600); };
+  const triggerShake = () => {
+    setShake(true); setTimeout(() => setShake(false), 600);
+    setLightsError(true); setTimeout(() => setLightsError(false), 1200);
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -139,9 +156,13 @@ export default function Login() {
   };
 
   return (
-    <div className="lp-root" onMouseMove={onMouseMove}>
+    <MotionConfig reducedMotion="user">
+    <div className={`lp-root${natal.active ? ' lp-root--natal' : ''}`} onMouseMove={onMouseMove}>
 
-      <ConfettiBackground />
+      {natal.active ? <Snowfall /> : <ConfettiBackground />}
+      {natal.active && (
+        <Garland mode={lightsError ? 'error' : loading ? 'busy' : 'idle'} pulse={keyPulse} />
+      )}
 
       {/* Cursor spotlight */}
       <div ref={spotRef} className="lp-spotlight" aria-hidden="true" />
@@ -166,13 +187,22 @@ export default function Login() {
           />
         ))}
 
-        {/* Rings */}
-        <div className="lp-rings" aria-hidden="true">
-          <div className="lp-ring lp-ring-1" />
-          <div className="lp-ring lp-ring-2" />
-          <div className="lp-ring lp-ring-3" />
-          <div className="lp-ring-dot" />
-        </div>
+        {natal.active ? (
+          <>
+            <Fireworks salvo={3} />
+            <div className="xm-moon" aria-hidden="true" />
+            <div className="xm-shooting" aria-hidden="true" />
+            <Forest />
+            <ChristmasTree />
+          </>
+        ) : (
+          <div className="lp-rings" aria-hidden="true">
+            <div className="lp-ring lp-ring-1" />
+            <div className="lp-ring lp-ring-2" />
+            <div className="lp-ring lp-ring-3" />
+            <div className="lp-ring-dot" />
+          </div>
+        )}
 
         {/* Content */}
         <motion.div className="lp-brand-body" variants={V} initial="hidden" animate="show">
@@ -181,13 +211,24 @@ export default function Login() {
             <img src={logoImg} alt="Biodinâmica" className="lp-logo-img" />
           </motion.div>
 
+          {natal.active && (
+            <motion.div variants={ITEM}>
+              <span className="xm-chip">
+                <span className="xm-chip-dot" aria-hidden="true">✦</span>
+                {natal.message}
+              </span>
+            </motion.div>
+          )}
+
           <motion.h1 variants={ITEM} className="lp-brand-h1">
             Portal do<br/>
             <span className="lp-h1-accent">Colaborador</span>
           </motion.h1>
 
           <motion.p variants={ITEM} className="lp-brand-p">
-            Seu espaço corporativo centralizado. Acesse ocorrências, comunicados e muito mais com segurança.
+            {natal.active
+              ? 'Boas festas da equipe Biodinâmica. Acesse ocorrências, comunicados e muito mais com segurança.'
+              : 'Seu espaço corporativo centralizado. Acesse ocorrências, comunicados e muito mais com segurança.'}
           </motion.p>
 
           <motion.ul variants={V} className="lp-feats">
@@ -212,6 +253,8 @@ export default function Login() {
 
       {/* ════ RIGHT PANEL — Form ════════════════════════════ */}
       <div className="lp-form-panel">
+        {natal.active && <Fireworks everyMin={2800} everyMax={5200} skyTop={0.06} skyBottom={0.3} />}
+        {natal.active && <Greeting />}
         <motion.div
           className="lp-tilt"
           style={{ rotateX, rotateY, transformPerspective: 1100 }}
@@ -220,16 +263,18 @@ export default function Login() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.12 }}
         >
+          {natal.active && <><SnowCap /><Bow /></>}
           <div className="lp-card">
             <motion.div className="lp-glare" style={{ background: glare }} />
+            {natal.active && <CornerRibbon />}
 
             <motion.div variants={V} initial="hidden" animate="show">
 
               {/* Card header */}
               <motion.div variants={ITEM} className="lp-card-head">
-                <div className="lp-avatar"><IconUser /></div>
+                <div className="lp-avatar"><IconUser />{natal.active && <SantaHat />}</div>
                 <div>
-                  <h2 className="lp-card-title">Bem-vindo</h2>
+                  <h2 className="lp-card-title">{natal.active ? 'Boas festas!' : 'Bem-vindo'}</h2>
                   <p className="lp-card-sub">Entre com suas credenciais corporativas</p>
                 </div>
               </motion.div>
@@ -265,7 +310,7 @@ export default function Login() {
                     <input id="lp-cpf" type="text" inputMode="numeric" className="lp-input"
                       placeholder="000.000.000-00"
                       value={cpf}
-                      onChange={e => { setCpf(maskCpf(e.target.value)); setErro(null); }}
+                      onChange={e => { setCpf(maskCpf(e.target.value)); setErro(null); setKeyPulse(n => n + 1); }}
                       autoComplete="username" maxLength={14} required
                     />
                   </div>
@@ -278,7 +323,7 @@ export default function Login() {
                     <input id="lp-senha" type={showPass ? 'text' : 'password'} className="lp-input"
                       placeholder="••••••••••"
                       value={senha}
-                      onChange={e => { setSenha(e.target.value); setErro(null); }}
+                      onChange={e => { setSenha(e.target.value); setErro(null); setKeyPulse(n => n + 1); }}
                       autoComplete="current-password" required
                     />
                     <button type="button" className="lp-eye"
@@ -291,17 +336,20 @@ export default function Login() {
                   </div>
                 </motion.div>
 
-                <motion.div variants={ITEM}>
+                <motion.div variants={ITEM} className="xm-btn-wrap">
                   <motion.button type="submit" disabled={loading}
                     className={`lp-btn${loading ? ' lp-btn--busy' : ''}`}
                     whileHover={!loading ? { scale: 1.022, y: -2 } : {}}
                     whileTap={!loading  ? { scale: 0.972 }         : {}}
+                    onPointerDown={natal.active && !loading ? spark.fire : undefined}
                   >
+                    {natal.active && <span className="xm-stripes" aria-hidden="true" />}
                     {loading
                       ? <><span className="lp-spinner" /><span>Autenticando...</span></>
                       : <><span>Acessar o Portal</span><IconArrow /></>
                     }
                   </motion.button>
+                  {natal.active && spark.layer}
                 </motion.div>
               </motion.form>
 
@@ -320,5 +368,6 @@ export default function Login() {
         </motion.div>
       </div>
     </div>
+    </MotionConfig>
   );
 }

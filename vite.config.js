@@ -28,6 +28,9 @@ export default defineConfig({
     },
   },
   server: {
+    host: true, // expõe na LAN (acesso por outras máquinas da rede)
+    port: 5173,
+    strictPort: true,
     headers: {
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
